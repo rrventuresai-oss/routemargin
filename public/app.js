@@ -262,9 +262,36 @@ function renderPlaybook() {
   document.getElementById('playbookProgressText').textContent = pct + '%';
 }
 
-// --- Cloud Sync & Per-User Auth (Netlify Database + Functions) ---
+// --- Pro Feature Gating & Cloud Sync ---
 function isHostedApiAvailable() {
   return window.location.protocol === 'https:' || window.location.hostname === 'localhost';
+}
+
+function isProUser() {
+  return !!(currentUser && currentUser.is_pro);
+}
+
+function updateProGateUI() {
+  const pro = isProUser();
+  const qGate = document.getElementById('quotesProGate');
+  const qContent = document.getElementById('quotesContent');
+  const pGate = document.getElementById('playbookProGate');
+  const pContent = document.getElementById('playbookContent');
+  const badges = document.querySelectorAll('.pro-badge');
+
+  if (pro) {
+    if (qGate) qGate.classList.add('hidden');
+    if (qContent) qContent.classList.remove('pro-locked-blur');
+    if (pGate) pGate.classList.add('hidden');
+    if (pContent) pContent.classList.remove('pro-locked-blur');
+    badges.forEach(b => b.classList.add('hidden'));
+  } else {
+    if (qGate) qGate.classList.remove('hidden');
+    if (qContent) qContent.classList.add('pro-locked-blur');
+    if (pGate) pGate.classList.remove('hidden');
+    if (pContent) pContent.classList.add('pro-locked-blur');
+    badges.forEach(b => b.classList.remove('hidden'));
+  }
 }
 
 function updateAuthUI() {
@@ -278,13 +305,16 @@ function updateAuthUI() {
     inView.classList.remove('hidden');
     title.textContent = 'Your RouteMargin Account';
     document.getElementById('accountEmailDisplay').textContent = currentUser.email;
-    document.getElementById('accountTierDisplay').textContent = currentUser.is_pro ? 'Plan: RouteMargin Pro (Active)' : 'Plan: Free (Cloud Sync Enabled)';
+    document.getElementById('accountTierDisplay').textContent = currentUser.is_pro
+      ? 'Plan: RouteMargin Pro (Unlocked & Cloud Synced)'
+      : 'Plan: Free (Enter Payhip license key below to unlock Pro)';
   } else {
     btnLabel.textContent = 'Sign In';
     outView.classList.remove('hidden');
     inView.classList.add('hidden');
     title.textContent = authMode === 'login' ? 'Sign In to Cloud Sync' : 'Create Free Account';
   }
+  updateProGateUI();
 }
 
 function scheduleCloudSync() {
@@ -403,10 +433,15 @@ document.querySelectorAll('.preset-btn').forEach(btn => {
 });
 
 document.getElementById('saveScenarioBtn').addEventListener('click', () => {
+  if (!isProUser() && savedScenarios.length >= 1) {
+    showToast('Upgrade to Pro ($29) to save unlimited scenarios!');
+    openModal();
+    return;
+  }
   const inp = getInputs();
   const m = calculateMetrics(inp);
   savedScenarios.unshift({ stops: inp.stops, price: inp.price, ...m });
-  savedScenarios = savedScenarios.slice(0, 6);
+  savedScenarios = savedScenarios.slice(0, 10);
   try { localStorage.setItem('rm_scenarios', JSON.stringify(savedScenarios)); } catch (e) {}
   renderScenarios();
   scheduleCloudSync();
@@ -506,6 +541,15 @@ document.getElementById('openAuthBtn').addEventListener('click', openAuthModal);
 document.getElementById('closeAuthModalBtn').addEventListener('click', closeAuthModal);
 authModal.addEventListener('click', (e) => { if (e.target === authModal) closeAuthModal(); });
 
+document.querySelectorAll('.open-activate-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    openAuthModal();
+    if (currentUser) {
+      document.getElementById('licenseKeyInput').focus();
+    }
+  });
+});
+
 document.getElementById('authModeLogin').addEventListener('click', () => {
   authMode = 'login';
   document.getElementById('authModeLogin').className = 'py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm';
@@ -586,7 +630,7 @@ document.getElementById('licenseForm').addEventListener('submit', async (e) => {
     updateAuthUI();
     document.getElementById('licenseKeyInput').value = '';
     statusEl.textContent = 'RouteMargin Pro activated!';
-    showToast('Pro license verified!');
+    showToast('Pro license verified — all features unlocked!');
   } catch (err) {
     statusEl.textContent = 'Verification failed. Try again.';
   }
@@ -636,5 +680,6 @@ updateCalculator();
 renderScenarios();
 updateQuotePreview();
 renderPlaybook();
+updateProGateUI();
 if (window.lucide) lucide.createIcons();
 checkSession();
