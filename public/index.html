@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RouteMargin — Route Density & Profit OS for Local Service Businesses</title>
+  <title>RouteMargin — Route Density & Profit OS for Local Service Pros</title>
+  <meta name="description" content="Stop underpricing routes and losing money on windshield time. Model true hourly rate, build branded customer quotes, and scale to 50+ dense recurring stops." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script>
     tailwind.config = {
@@ -22,11 +22,7 @@
               500: '#10b981',
               600: '#059669',
               700: '#047857',
-              900: '#064e3b',
-            },
-            slate: {
-              850: '#172033',
-              950: '#0b1120',
+              900: '#064e3b'
             }
           }
         }
@@ -34,463 +30,255 @@
     };
   </script>
   <style>
+    html { scroll-behavior: smooth; }
     body { font-family: 'Inter', system-ui, sans-serif; }
-    input[type="range"] { accent-color: #059669; }
-    .tab-active { background-color: #059669; color: #ffffff; }
-    .tab-inactive { color: #475569; }
-    .tab-inactive:hover { background-color: #f1f5f9; color: #0f172a; }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-900 antialiased min-h-screen flex flex-col">
+<body class="bg-white text-slate-900 antialiased">
 
-  <!-- Top Navigation -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5 shrink-0">
+  <!-- Navbar -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <a href="/" class="flex items-center gap-2.5 shrink-0">
         <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm">
           <i data-lucide="route" class="w-5 h-5"></i>
         </div>
-        <div>
-          <span class="font-extrabold text-lg tracking-tight text-slate-900">Route<span class="text-brand-600">Margin</span></span>
-          <span class="hidden sm:inline-block ml-2 text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-100">Service OS</span>
-        </div>
-      </div>
+        <span class="font-extrabold text-lg tracking-tight text-slate-900">Route<span class="text-brand-600">Margin</span></span>
+      </a>
 
-      <!-- Desktop Tabs -->
-      <nav class="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-xl" aria-label="Main navigation">
-        <button type="button" data-tab="calculator" class="nav-tab tab-active px-3.5 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5">
-          <i data-lucide="calculator" class="w-4 h-4"></i> Calculator
-        </button>
-        <button type="button" data-tab="quotes" class="nav-tab tab-inactive px-3.5 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5">
-          <i data-lucide="file-text" class="w-4 h-4"></i> Quote Builder
-        </button>
-        <button type="button" data-tab="playbook" class="nav-tab tab-inactive px-3.5 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5">
-          <i data-lucide="check-square" class="w-4 h-4"></i> 90-Day Playbook
-        </button>
-        <button type="button" data-tab="pricing" class="nav-tab tab-inactive px-3.5 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5">
-          <i data-lucide="sparkles" class="w-4 h-4"></i> Pro Plan
-        </button>
+      <nav class="hidden md:flex items-center gap-6 text-sm font-semibold text-slate-600">
+        <a href="#features" class="hover:text-slate-900 transition">Features</a>
+        <a href="#how-it-works" class="hover:text-slate-900 transition">How It Works</a>
+        <a href="#pricing" class="hover:text-slate-900 transition">Pricing</a>
+        <a href="#faq" class="hover:text-slate-900 transition">FAQ</a>
       </nav>
 
-      <div class="flex items-center gap-2">
-        <button type="button" id="openAuthBtn" class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition flex items-center gap-1.5">
-          <i data-lucide="user" class="w-4 h-4 text-slate-500"></i>
-          <span id="authBtnLabel">Sign In</span>
-        </button>
-        <button type="button" id="openModalBtn" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition shadow-sm flex items-center gap-1.5">
-          <i data-lucide="zap" class="w-4 h-4 text-brand-500"></i>
-          <span>Get Pro ($29)</span>
-        </button>
-        <button type="button" id="mobileMenuBtn" class="md:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100" aria-label="Toggle menu">
-          <i data-lucide="menu" class="w-5 h-5"></i>
-        </button>
+      <div class="flex items-center gap-2.5">
+        <a href="/app" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-800 text-sm font-semibold transition">Launch App</a>
+        <a href="https://payhip.com/b/kEXy5" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition shadow-sm">Get Pro — $29</a>
       </div>
-    </div>
-
-    <!-- Mobile Nav -->
-    <div id="mobileMenu" class="hidden md:hidden border-t border-slate-200 bg-white px-4 py-2 space-y-1">
-      <button type="button" data-tab="calculator" class="nav-tab w-full text-left px-3 py-2 rounded-lg text-sm font-semibold tab-active">Route & Margin Calculator</button>
-      <button type="button" data-tab="quotes" class="nav-tab w-full text-left px-3 py-2 rounded-lg text-sm font-semibold tab-inactive">Branded Quote Builder</button>
-      <button type="button" data-tab="playbook" class="nav-tab w-full text-left px-3 py-2 rounded-lg text-sm font-semibold tab-inactive">90-Day Growth Playbook</button>
-      <button type="button" data-tab="pricing" class="nav-tab w-full text-left px-3 py-2 rounded-lg text-sm font-semibold tab-inactive">Pro Plan & Waitlist</button>
     </div>
   </header>
 
-  <!-- Hero Strip -->
-  <section class="bg-slate-950 text-white border-b border-slate-800">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-      <div>
-        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Price Your Route for Profit, Not Just Busywork.</h1>
-        <p class="text-slate-300 text-sm mt-1 max-w-2xl">Built for pet waste removal, lawn care, pool service, and bin cleaning operators. Model your true hourly rate, tighten route density, and send clean customer quotes in seconds.</p>
+  <!-- Hero -->
+  <section class="bg-slate-950 text-white relative overflow-hidden">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+      <div class="lg:col-span-7 space-y-6">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-900/60 border border-brand-500/30 text-brand-100 text-xs font-semibold">
+          <span class="w-2 h-2 rounded-full bg-brand-500"></span>
+          Built for Pet Waste, Lawn Care, Pool &amp; Bin Cleaning Pros
+        </div>
+        <h1 class="text-4xl sm:text-5xl font-black tracking-tight leading-[1.08]">
+          Stop Losing Profit to <span class="text-brand-500">Windshield Time</span>.
+        </h1>
+        <p class="text-slate-300 text-base sm:text-lg leading-relaxed max-w-xl">
+          RouteMargin is the route-density and profit OS for recurring home-service operators. Model your true hourly rate, send branded customer quotes in seconds, and follow a zero-ad-spend playbook to 50+ dense weekly stops.
+        </p>
+        <div class="flex flex-wrap items-center gap-3 pt-2">
+          <a href="/app" class="px-6 py-3.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-sm sm:text-base transition shadow-lg flex items-center gap-2">
+            <span>Try Free Calculator</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </a>
+          <a href="https://payhip.com/b/kEXy5" target="_blank" rel="noopener noreferrer" class="px-6 py-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-bold text-sm sm:text-base transition">
+            Unlock Pro ($29 One-Time)
+          </a>
+        </div>
+        <p class="text-xs text-slate-400">No credit card needed for the free calculator. Pro is a one-time $29 Founder's Pass with cloud sync.</p>
       </div>
-      <div class="flex flex-wrap items-center gap-2 shrink-0" id="presetBar">
-        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mr-1">Presets:</span>
-        <button type="button" data-preset="pet_waste" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 text-white transition">Pet Waste</button>
-        <button type="button" data-preset="lawn" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-200 hover:bg-slate-700 transition">Lawn Care</button>
-        <button type="button" data-preset="pool" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-200 hover:bg-slate-700 transition">Pool Service</button>
-        <button type="button" data-preset="bin" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-200 hover:bg-slate-700 transition">Bin Cleaning</button>
+
+      <!-- Product Preview Card -->
+      <div class="lg:col-span-5">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-2xl space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-brand-500"></span>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Sample Pet Waste Route (45 Stops)</span>
+            </div>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded bg-brand-600/20 text-brand-400">Live Model</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
+              <div class="text-[11px] font-semibold uppercase text-slate-400">Monthly Revenue</div>
+              <div class="text-2xl font-extrabold text-white mt-1">$4,287</div>
+              <div class="text-[11px] text-slate-400">$51,440 / year</div>
+            </div>
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
+              <div class="text-[11px] font-semibold uppercase text-slate-400">Net Monthly Profit</div>
+              <div class="text-2xl font-extrabold text-brand-500 mt-1">$3,610</div>
+              <div class="text-[11px] text-slate-400">84.2% net margin</div>
+            </div>
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
+              <div class="text-[11px] font-semibold uppercase text-slate-400">True Hourly Rate</div>
+              <div class="text-2xl font-extrabold text-white mt-1">$62/hr</div>
+              <div class="text-[11px] text-slate-400">13.5 hrs / week</div>
+            </div>
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
+              <div class="text-[11px] font-semibold uppercase text-slate-400">Route Density</div>
+              <div class="text-2xl font-extrabold text-amber-400 mt-1">52 / 100</div>
+              <div class="text-[11px] text-slate-400">4 break-even stops</div>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-brand-900/30 border border-brand-500/20 text-xs text-brand-100 leading-relaxed">
+            <strong>Route Insight:</strong> Clustering 5–8 stops in a single neighborhood cuts drive time and lifts your effective hourly rate without raising prices.
+          </div>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- Main Content -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-
-    <!-- TAB 1: CALCULATOR -->
-    <section id="tab-calculator" class="tab-panel space-y-6">
-      <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Monthly Revenue</div>
-          <div id="kpiMrr" class="text-2xl font-extrabold text-slate-900 mt-1">$0</div>
-          <div id="kpiAnnual" class="text-xs text-slate-500 mt-0.5">$0 / year</div>
-        </div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Net Monthly Profit</div>
-          <div id="kpiNet" class="text-2xl font-extrabold text-brand-600 mt-1">$0</div>
-          <div id="kpiMargin" class="text-xs text-slate-500 mt-0.5">0% margin</div>
-        </div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">True Hourly Rate</div>
-          <div id="kpiHourly" class="text-2xl font-extrabold text-slate-900 mt-1">$0/hr</div>
-          <div id="kpiHours" class="text-xs text-slate-500 mt-0.5">0 hrs / week</div>
-        </div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Route Density Score</div>
-          <div id="kpiDensity" class="text-2xl font-extrabold text-slate-900 mt-1">0 / 100</div>
-          <div id="kpiDensityLabel" class="text-xs text-slate-500 mt-0.5">Drive vs. work ratio</div>
-        </div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm col-span-2 lg:col-span-1">
-          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Break-Even Stops</div>
-          <div id="kpiBreakeven" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
-          <div class="text-xs text-slate-500 mt-0.5">Stops to cover fixed costs</div>
-        </div>
+  <!-- Features -->
+  <section id="features" class="py-16 sm:py-24 bg-slate-50 border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="max-w-2xl">
+        <span class="text-xs font-bold uppercase tracking-wider text-brand-700">Everything You Need to Scale a Route</span>
+        <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 mt-2">Built for solo operators who want real margins—not bloated enterprise software.</h2>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div class="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-          <div class="flex items-center justify-between">
-            <h2 class="text-base font-bold text-slate-900">Route & Cost Inputs</h2>
-            <button type="button" id="saveScenarioBtn" class="px-3 py-1.5 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-semibold transition flex items-center gap-1">
-              <i data-lucide="bookmark-plus" class="w-3.5 h-3.5"></i> Save Scenario
-            </button>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mt-12">
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div class="w-10 h-10 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center">
+            <i data-lucide="calculator" class="w-5 h-5"></i>
           </div>
-
-          <div class="space-y-3.5">
-            <div>
-              <div class="flex justify-between text-xs font-semibold mb-1">
-                <label for="stopsInput" class="text-slate-700">Weekly Recurring Stops</label>
-                <span id="stopsVal" class="text-brand-700 font-bold">45 stops</span>
-              </div>
-              <input id="stopsInput" type="range" min="5" max="250" step="1" value="45" class="w-full" />
-            </div>
-
-            <div>
-              <div class="flex justify-between text-xs font-semibold mb-1">
-                <label for="priceInput" class="text-slate-700">Avg Price per Visit ($)</label>
-                <span id="priceVal" class="text-brand-700 font-bold">$22</span>
-              </div>
-              <input id="priceInput" type="range" min="10" max="150" step="1" value="22" class="w-full" />
-            </div>
-
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label for="serviceMinInput" class="block text-xs font-semibold text-slate-700 mb-1">Service Time / Stop (min)</label>
-                <input id="serviceMinInput" type="number" min="2" max="180" value="10" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500" />
-              </div>
-              <div>
-                <label for="driveMinInput" class="block text-xs font-semibold text-slate-700 mb-1">Drive Time / Stop (min)</label>
-                <input id="driveMinInput" type="number" min="1" max="60" value="8" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500" />
-              </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label for="milesInput" class="block text-xs font-semibold text-slate-700 mb-1">Avg Miles / Stop</label>
-                <input id="milesInput" type="number" min="0.2" max="30" step="0.2" value="2.5" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500" />
-              </div>
-              <div>
-                <label for="costPerMileInput" class="block text-xs font-semibold text-slate-700 mb-1">Vehicle Cost / Mile ($)</label>
-                <input id="costPerMileInput" type="number" min="0.1" max="2.5" step="0.05" value="0.67" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500" />
-              </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label for="fixedCostInput" class="block text-xs font-semibold text-slate-700 mb-1">Fixed Monthly Costs ($)</label>
-                <input id="fixedCostInput" type="number" min="0" max="10000" step="25" value="350" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500" />
-              </div>
-              <div>
-                <label for="growthInput" class="block text-xs font-semibold text-slate-700 mb-1">Net New Stops / Month</label>
-                <input id="growthInput" type="number" min="0" max="50" step="1" value="6" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500" />
-              </div>
-            </div>
-          </div>
-
-          <div id="densityInsight" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-relaxed"></div>
+          <h3 class="text-base font-bold text-slate-900">Route &amp; Margin Calculator</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">Model weekly stops, drive time, mileage, vehicle cost per mile, and 12-month MRR projections with presets for Pet Waste, Lawn, Pool, and Bin Cleaning.</p>
         </div>
 
-        <div class="lg:col-span-7 space-y-6">
-          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-            <div class="flex items-center justify-between mb-3">
-              <div>
-                <h2 class="text-base font-bold text-slate-900">12-Month Revenue & Net Profit Projection</h2>
-                <p class="text-xs text-slate-500">Assumes 4.33 weeks/month and your net monthly stop growth rate.</p>
-              </div>
-              <span id="month12Tag" class="px-2.5 py-1 rounded-full bg-brand-50 text-brand-700 text-xs font-bold">Month 12: $0</span>
-            </div>
-            <div class="relative h-72">
-              <canvas id="projectionChart"></canvas>
-            </div>
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div class="w-10 h-10 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center">
+            <i data-lucide="file-text" class="w-5 h-5"></i>
           </div>
+          <h3 class="text-base font-bold text-slate-900">Branded Quote Builder</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">Generate clean Weekly, Twice Weekly, or Bi-Weekly customer estimates with initial cleanup fees and copy-paste follow-up SMS messages in one click.</p>
+        </div>
 
-          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-            <div class="flex items-center justify-between mb-3">
-              <h3 class="text-sm font-bold text-slate-900">Saved Route Scenarios</h3>
-              <button type="button" id="clearScenariosBtn" class="text-xs font-semibold text-slate-500 hover:text-rose-600 transition">Clear All</button>
-            </div>
-            <div id="scenariosList" class="overflow-x-auto"></div>
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div class="w-10 h-10 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center">
+            <i data-lucide="check-square" class="w-5 h-5"></i>
           </div>
+          <h3 class="text-base font-bold text-slate-900">90-Day Growth Playbook</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">Follow a 12-step zero-ad-spend checklist plus proven door-hanger, Nextdoor, and 48-hour quote follow-up scripts to build dense neighborhood routes.</p>
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div class="w-10 h-10 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center">
+            <i data-lucide="cloud" class="w-5 h-5"></i>
+          </div>
+          <h3 class="text-base font-bold text-slate-900">Private Cloud Sync</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">Sign in on desktop or your phone in the truck—your saved route scenarios, quote templates, and checklist progress sync privately to your account.</p>
         </div>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <!-- TAB 2: QUOTE BUILDER -->
-    <section id="tab-quotes" class="tab-panel hidden space-y-6">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div class="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-          <h2 class="text-base font-bold text-slate-900">Branded Customer Quote Builder</h2>
-          <div class="space-y-3">
-            <div>
-              <label for="qBizName" class="block text-xs font-semibold text-slate-700 mb-1">Your Business Name</label>
-              <input id="qBizName" type="text" value="Apex Yard & Route Co." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
-            </div>
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label for="qCustName" class="block text-xs font-semibold text-slate-700 mb-1">Customer Name</label>
-                <input id="qCustName" type="text" value="Sarah Jenkins" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
-              </div>
-              <div>
-                <label for="qServiceType" class="block text-xs font-semibold text-slate-700 mb-1">Service Type</label>
-                <input id="qServiceType" type="text" value="Weekly Pet Waste Removal" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
-              </div>
-            </div>
-            <div class="grid grid-cols-3 gap-3">
-              <div>
-                <label for="qFreq" class="block text-xs font-semibold text-slate-700 mb-1">Frequency</label>
-                <select id="qFreq" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
-                  <option value="Weekly (4.33x/mo)">Weekly</option>
-                  <option value="Twice Weekly (8.66x/mo)">Twice Weekly</option>
-                  <option value="Bi-Weekly (2.16x/mo)">Bi-Weekly</option>
-                </select>
-              </div>
-              <div>
-                <label for="qPrice" class="block text-xs font-semibold text-slate-700 mb-1">Per Visit ($)</label>
-                <input id="qPrice" type="number" min="1" value="22" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
-              </div>
-              <div>
-                <label for="qInitialFee" class="block text-xs font-semibold text-slate-700 mb-1">Initial Cleanup ($)</label>
-                <input id="qInitialFee" type="number" min="0" value="45" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
-              </div>
-            </div>
-            <div>
-              <label for="qNotes" class="block text-xs font-semibold text-slate-700 mb-1">Scope & Gate/Service Notes</label>
-              <textarea id="qNotes" rows="3" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">Includes full front & back yard sweep, gate-latched photo confirmation via text, and sanitized tools between every yard.</textarea>
-            </div>
-          </div>
+  <!-- How It Works -->
+  <section id="how-it-works" class="py-16 sm:py-24 bg-white border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="text-center max-w-2xl mx-auto">
+        <span class="text-xs font-bold uppercase tracking-wider text-brand-700">Simple 3-Step Setup</span>
+        <h2 class="text-3xl font-extrabold tracking-tight text-slate-900 mt-2">Start free in seconds, unlock Pro for life.</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mt-12">
+        <div class="space-y-2">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-slate-900 text-white font-extrabold text-sm">1</span>
+          <h3 class="text-lg font-bold text-slate-900">Model Your Route Free</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">Open the <a href="/app" class="text-brand-700 font-semibold underline">free calculator</a>, pick your industry preset, and see your real hourly rate and break-even stops immediately.</p>
         </div>
-
-        <div class="lg:col-span-7 space-y-4">
-          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-            <div class="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-slate-100">
-              <div>
-                <span class="text-xs font-bold uppercase tracking-wider text-brand-600">Service Estimate</span>
-                <h3 id="previewBiz" class="text-xl font-extrabold text-slate-900 mt-0.5">Apex Yard & Route Co.</h3>
-                <p id="previewCust" class="text-sm text-slate-500">Prepared for Sarah Jenkins</p>
-              </div>
-              <div class="text-right">
-                <div class="text-xs font-semibold text-slate-500 uppercase">Estimated Monthly</div>
-                <div id="previewMonthly" class="text-2xl font-extrabold text-brand-600">$95.26/mo</div>
-              </div>
-            </div>
-
-            <div class="py-4 space-y-2.5 text-sm">
-              <div class="flex justify-between">
-                <span class="text-slate-600">Service Plan</span>
-                <span id="previewPlan" class="font-semibold text-slate-900">Weekly Pet Waste Removal — Weekly</span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-slate-600">Recurring Rate</span>
-                <span id="previewPerVisit" class="font-semibold text-slate-900">$22.00 / visit</span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-slate-600">One-Time Initial Service</span>
-                <span id="previewInitial" class="font-semibold text-slate-900">$45.00</span>
-              </div>
-              <div class="pt-2 border-t border-slate-100">
-                <div class="text-xs font-semibold text-slate-500 uppercase mb-1">Included in Every Visit</div>
-                <p id="previewNotes" class="text-slate-700 text-sm leading-relaxed"></p>
-              </div>
-            </div>
-
-            <div class="pt-4 border-t border-slate-100 flex flex-wrap gap-2">
-              <button type="button" id="copyQuoteBtn" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition flex items-center gap-1.5">
-                <i data-lucide="copy" class="w-4 h-4"></i> Copy Quote Summary
-              </button>
-              <button type="button" id="copySmsBtn" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold transition flex items-center gap-1.5">
-                <i data-lucide="message-square" class="w-4 h-4"></i> Copy Follow-Up SMS
-              </button>
-            </div>
-          </div>
+        <div class="space-y-2">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-slate-900 text-white font-extrabold text-sm">2</span>
+          <h3 class="text-lg font-bold text-slate-900">Grab Your $29 Pro License</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">Complete a one-time $29 checkout on Payhip. Payhip instantly emails your unique software license key.</p>
+        </div>
+        <div class="space-y-2">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-slate-900 text-white font-extrabold text-sm">3</span>
+          <h3 class="text-lg font-bold text-slate-900">Activate &amp; Sync Anywhere</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">Sign into your RouteMargin account, paste your key under <strong>Account → Activate Pro</strong>, and unlock Quote Builder, Playbook, and Cloud Sync.</p>
         </div>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <!-- TAB 3: 90-DAY PLAYBOOK -->
-    <section id="tab-playbook" class="tab-panel hidden space-y-6">
-      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+  <!-- Pricing -->
+  <section id="pricing" class="py-16 sm:py-24 bg-slate-50 border-b border-slate-200">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6">
+      <div class="text-center max-w-xl mx-auto mb-12">
+        <span class="text-xs font-bold uppercase tracking-wider text-brand-700">Simple Pricing</span>
+        <h2 class="text-3xl font-extrabold tracking-tight text-slate-900 mt-2">Pay once. Keep it for every route you build.</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-white p-7 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
           <div>
-            <h2 class="text-base font-bold text-slate-900">90-Day Route Density Launch Playbook</h2>
-            <p class="text-xs text-slate-500">Zero-ad-spend execution checklist to reach 50+ dense recurring stops.</p>
-          </div>
-          <div class="flex items-center gap-3">
-            <div class="w-36 h-2.5 bg-slate-100 rounded-full overflow-hidden">
-              <div id="playbookProgressBar" class="h-full bg-brand-600 transition-all duration-300" style="width: 0%"></div>
-            </div>
-            <span id="playbookProgressText" class="text-xs font-bold text-slate-700">0%</span>
-          </div>
-        </div>
-        <div id="playbookChecklist" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-bold text-slate-900">Neighbor Density Door-Hanger / Nextdoor Script</h3>
-            <button type="button" data-copy-target="script1" class="copy-script-btn text-xs font-semibold text-brand-700 hover:underline">Copy</button>
-          </div>
-          <p id="script1" class="text-xs text-slate-600 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-100">Hi neighbor! We're already servicing two yards on your street every Tuesday morning. Because our truck is already on your block, we can add your yard with $0 travel surcharge and waive the initial cleanup fee this week. Reply or text for a 30-second quote!</p>
-        </div>
-
-        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-bold text-slate-900">Quote Follow-Up Email (48-Hour Nudge)</h3>
-            <button type="button" data-copy-target="script2" class="copy-script-btn text-xs font-semibold text-brand-700 hover:underline">Copy</button>
-          </div>
-          <p id="script2" class="text-xs text-slate-600 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-100">Subject: Quick check-in on your route spot for [Day]&#10;&#10;Hi [Name], just wanted to make sure you saw the estimate we sent over. We have one open slot left on our [Neighborhood] route this [Day]. Want me to lock that in for you?</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 4: PRICING / PRO PLAN -->
-    <section id="tab-pricing" class="tab-panel hidden">
-      <div class="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
-          <div>
-            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Free Forever</span>
-            <h3 class="text-2xl font-extrabold text-slate-900 mt-1">$0</h3>
-            <p class="text-sm text-slate-600 mt-2">Everything you need to model your route economics and stop underpricing your time.</p>
-            <ul class="mt-5 space-y-2.5 text-sm text-slate-700">
-              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-brand-600"></i> Route Density & Profit Calculator</li>
-              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-brand-600"></i> 12-Month MRR Projection Chart</li>
-              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-brand-600"></i> Industry Presets (Pet Waste, Lawn, Pool, Bins)</li>
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Free</span>
+            <div class="text-4xl font-black text-slate-900 mt-2">$0</div>
+            <p class="text-sm text-slate-600 mt-2">Model your route economics and stop underpricing yards.</p>
+            <ul class="mt-6 space-y-3 text-sm text-slate-700">
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-brand-600"></i> Route Density &amp; Margin Calculator</li>
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-brand-600"></i> 12-Month Revenue &amp; Profit Chart</li>
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-brand-600"></i> 4 Service Industry Presets</li>
             </ul>
           </div>
-          <button type="button" data-tab="calculator" class="nav-tab mt-6 w-full py-2.5 rounded-xl border border-slate-300 text-slate-800 font-semibold text-sm hover:bg-slate-50 transition">Use Free Calculator</button>
+          <a href="/app" class="mt-8 w-full py-3 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-900 font-bold text-sm text-center transition">Launch Free Calculator</a>
         </div>
 
-        <div class="bg-slate-950 text-white p-6 rounded-2xl border border-slate-800 shadow-lg flex flex-col justify-between relative overflow-hidden">
+        <div class="bg-slate-950 text-white p-7 rounded-2xl border border-slate-800 shadow-xl flex flex-col justify-between">
           <div>
             <span class="inline-block text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-brand-600 text-white">Founder's Pass</span>
             <div class="flex items-baseline gap-2 mt-2">
-              <h3 class="text-3xl font-extrabold">$29</h3>
-              <span class="text-sm text-slate-400">one-time (or $15/mo)</span>
+              <span class="text-4xl font-black">$29</span>
+              <span class="text-sm text-slate-400">one-time payment</span>
             </div>
-            <p class="text-sm text-slate-300 mt-2">Turn calculations into closed recurring customers with branded quotes and launch scripts.</p>
-            <ul class="mt-5 space-y-2.5 text-sm text-slate-200">
-              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-brand-500"></i> Branded Customer Quote Builder</li>
-              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-brand-500"></i> Unlimited Saved Route Scenarios</li>
+            <p class="text-sm text-slate-300 mt-2">Everything you need to quote, close, and sync routes across devices.</p>
+            <ul class="mt-6 space-y-3 text-sm text-slate-200">
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-brand-500"></i> Everything in Free</li>
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-brand-500"></i> Branded Customer Quote &amp; SMS Builder</li>
               <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-brand-500"></i> 90-Day Zero-Ad-Spend Growth Playbook</li>
-              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-brand-500"></i> Copy-Paste SMS & Email Follow-Up Scripts</li>
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-brand-500"></i> Copy-Paste Door-Hanger &amp; Follow-Up Scripts</li>
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-brand-500"></i> Saved Scenarios &amp; Private Cloud Sync</li>
             </ul>
           </div>
-          <button type="button" id="pricingCtaBtn" class="mt-6 w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-semibold text-sm transition">Claim Founder's Pass ($29)</button>
+          <a href="https://payhip.com/b/kEXy5" target="_blank" rel="noopener noreferrer" class="mt-8 w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-sm text-center transition">Buy Founder's Pass ($29)</a>
         </div>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- Pro Checkout & Lead Modal -->
-  <div id="proModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-lg font-extrabold text-slate-900">Get RouteMargin Pro ($29)</h3>
-        <button type="button" id="closeModalBtn" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close modal">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-      <p class="text-sm text-slate-600">Unlock the full RouteMargin Pro bundle ($29 one-time) with instant digital delivery and a unique license key.</p>
-      <a href="https://payhip.com/b/kEXy5" target="_blank" rel="noopener noreferrer" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm transition flex items-center justify-center gap-2">
-        <span>Checkout on Payhip ($29)</span>
-      </a>
-      <div class="relative flex py-1 items-center"><div class="flex-grow border-t border-slate-200"></div><span class="flex-shrink mx-3 text-[11px] font-semibold uppercase text-slate-400">or save your spot</span><div class="flex-grow border-t border-slate-200"></div></div>
-      <form id="leadForm" class="space-y-3">
-        <div>
-          <label for="leadEmail" class="block text-xs font-semibold text-slate-700 mb-1">Work Email</label>
-          <input id="leadEmail" type="email" required placeholder="you@yourservicebiz.com" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
-        </div>
-        <div>
-          <label for="leadNiche" class="block text-xs font-semibold text-slate-700 mb-1">Primary Service Niche</label>
-          <select id="leadNiche" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
-            <option>Pet Waste Removal</option>
-            <option>Lawn & Landscaping</option>
-            <option>Pool Service</option>
-            <option>Trash Bin Cleaning</option>
-            <option>Other Local Route Service</option>
-          </select>
-        </div>
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm transition">Send My Pro Access Link</button>
-      </form>
-      <div id="leadSavedList" class="text-xs text-slate-500"></div>
-    </div>
-  </div>
-
-  <!-- Auth & Cloud Sync Modal -->
-  <div id="authModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 id="authModalTitle" class="text-lg font-extrabold text-slate-900">Sign In to Cloud Sync</h3>
-        <button type="button" id="closeAuthModalBtn" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close account modal">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-
-      <div id="authSignedOutView" class="space-y-4">
-        <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl">
-          <button type="button" id="authModeLogin" class="py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm">Sign In</button>
-          <button type="button" id="authModeSignup" class="py-1.5 rounded-lg text-xs font-bold text-slate-600">Create Account</button>
-        </div>
-        <p class="text-xs text-slate-600">Your routes, quotes, and 90-day playbook sync privately to your own isolated account across devices.</p>
-        <form id="authForm" class="space-y-3">
-          <div>
-            <label for="authEmail" class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
-            <input id="authEmail" type="email" required placeholder="you@yourservicebiz.com" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
-          </div>
-          <div>
-            <label for="authPassword" class="block text-xs font-semibold text-slate-700 mb-1">Password (min 8 chars)</label>
-            <input id="authPassword" type="password" required minlength="8" placeholder="••••••••" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
-          </div>
-          <button type="submit" id="authSubmitBtn" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm transition">Sign In</button>
-        </form>
-        <div id="authError" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 p-2.5 rounded-xl"></div>
-      </div>
-
-      <div id="authSignedInView" class="hidden space-y-4">
-        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm space-y-1">
-          <div class="text-xs font-semibold text-slate-500 uppercase">Signed in as</div>
-          <div id="accountEmailDisplay" class="font-bold text-slate-900"></div>
-          <div id="accountTierDisplay" class="text-xs font-semibold text-brand-700"></div>
-        </div>
-        <form id="licenseForm" class="space-y-2.5">
-          <label for="licenseKeyInput" class="block text-xs font-semibold text-slate-700">Activate Payhip Pro License Key</label>
-          <div class="flex gap-2">
-            <input id="licenseKeyInput" type="text" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-brand-500" />
-            <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Verify</button>
-          </div>
-          <div id="licenseStatus" class="text-xs text-slate-600"></div>
-        </form>
-        <button type="button" id="logoutBtn" class="w-full py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">Sign Out</button>
       </div>
     </div>
-  </div>
+  </section>
 
-  <!-- Toast -->
-  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2">
-    <i data-lucide="check-circle-2" class="w-4 h-4 text-brand-500"></i>
-    <span id="toastMsg">Copied!</span>
-  </div>
+  <!-- FAQ -->
+  <section id="faq" class="py-16 sm:py-20 bg-white">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 space-y-8">
+      <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 text-center">Frequently Asked Questions</h2>
+      <div class="space-y-6 divide-y divide-slate-200">
+        <div class="pt-4 first:pt-0">
+          <h3 class="text-base font-bold text-slate-900">Is RouteMargin a monthly subscription?</h3>
+          <p class="text-sm text-slate-600 mt-1.5">Right now, the Founder's Pass is a single <strong>$29 one-time payment</strong>—no recurring monthly fees.</p>
+        </div>
+        <div class="pt-6">
+          <h3 class="text-base font-bold text-slate-900">How do I unlock Pro after buying on Payhip?</h3>
+          <p class="text-sm text-slate-600 mt-1.5">Payhip emails you a unique license key immediately after checkout. Create your free account inside the <a href="/app" class="text-brand-700 font-semibold underline">RouteMargin app</a>, paste your key under <strong>Account → Activate Pro</strong>, and your account upgrades instantly.</p>
+        </div>
+        <div class="pt-6">
+          <h3 class="text-base font-bold text-slate-900">Does my data save if I switch devices or clear my browser?</h3>
+          <p class="text-sm text-slate-600 mt-1.5">Yes. Signed-in Pro accounts sync saved scenarios, quote templates, and playbook progress to an isolated private cloud database tied only to your login.</p>
+        </div>
+      </div>
+    </div>
+  </section>
 
-  <script src="/app.js"></script>
+  <!-- Footer -->
+  <footer class="bg-slate-950 text-slate-400 py-10 border-t border-slate-800">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+      <div class="font-semibold text-slate-200">RouteMargin — Route Density &amp; Profit OS</div>
+      <div class="flex items-center gap-5">
+        <a href="/app" class="hover:text-white transition">Launch App</a>
+        <a href="https://payhip.com/b/kEXy5" target="_blank" rel="noopener noreferrer" class="hover:text-white transition">Get Pro ($29)</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    if (window.lucide) lucide.createIcons();
+  </script>
 </body>
 </html>
