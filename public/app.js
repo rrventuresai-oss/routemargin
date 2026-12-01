@@ -1,3 +1,5 @@
+const STRIPE_PAYMENT_LINK = 'https://buy.stripe.com/6oU3cwfdA5lE7IAg833ZK0x';
+
 const PRESETS = {
   pet_waste: { stops: 45, price: 22, serviceMin: 10, driveMin: 8, miles: 2.5, costPerMile: 0.67, fixedCost: 350, growth: 6 },
   lawn:      { stops: 32, price: 55, serviceMin: 35, driveMin: 10, miles: 3.2, costPerMile: 0.72, fixedCost: 650, growth: 4 },
@@ -54,12 +56,27 @@ function fmtCurrency(v) {
   return (r < 0 ? '-$' : '$') + Math.abs(r).toLocaleString();
 }
 
+function getStripeCheckoutUrl() {
+  if (!currentUser) return STRIPE_PAYMENT_LINK;
+  const params = new URLSearchParams();
+  if (currentUser.id) params.set('client_reference_id', currentUser.id);
+  if (currentUser.email) params.set('prefilled_email', currentUser.email);
+  return STRIPE_PAYMENT_LINK + '?' + params.toString();
+}
+
+function updateStripeLinks() {
+  const url = getStripeCheckoutUrl();
+  document.querySelectorAll('.stripe-checkout-link').forEach(a => {
+    a.href = url;
+  });
+}
+
 function showToast(msg) {
   const toast = document.getElementById('toast');
   document.getElementById('toastMsg').textContent = msg;
   toast.classList.remove('hidden');
   clearTimeout(window.__toastTimer);
-  window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+  window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
 }
 
 function copyText(text, label) {
@@ -277,6 +294,7 @@ function updateProGateUI() {
   const qContent = document.getElementById('quotesContent');
   const pGate = document.getElementById('playbookProGate');
   const pContent = document.getElementById('playbookContent');
+  const upgBtn = document.getElementById('accountUpgradeBtn');
   const badges = document.querySelectorAll('.pro-badge');
 
   if (pro) {
@@ -284,12 +302,14 @@ function updateProGateUI() {
     if (qContent) qContent.classList.remove('pro-locked-blur');
     if (pGate) pGate.classList.add('hidden');
     if (pContent) pContent.classList.remove('pro-locked-blur');
+    if (upgBtn) upgBtn.classList.add('hidden');
     badges.forEach(b => b.classList.add('hidden'));
   } else {
     if (qGate) qGate.classList.remove('hidden');
     if (qContent) qContent.classList.add('pro-locked-blur');
     if (pGate) pGate.classList.remove('hidden');
     if (pContent) pContent.classList.add('pro-locked-blur');
+    if (upgBtn) upgBtn.classList.remove('hidden');
     badges.forEach(b => b.classList.remove('hidden'));
   }
 }
@@ -307,13 +327,14 @@ function updateAuthUI() {
     document.getElementById('accountEmailDisplay').textContent = currentUser.email;
     document.getElementById('accountTierDisplay').textContent = currentUser.is_pro
       ? 'Plan: RouteMargin Pro (Unlocked & Cloud Synced)'
-      : 'Plan: Free (Enter Payhip license key below to unlock Pro)';
+      : 'Plan: Free (Upgrade via Stripe below to unlock Pro)';
   } else {
     btnLabel.textContent = 'Sign In';
     outView.classList.remove('hidden');
     inView.classList.add('hidden');
     title.textContent = authMode === 'login' ? 'Sign In to Cloud Sync' : 'Create Free Account';
   }
+  updateStripeLinks();
   updateProGateUI();
 }
 
@@ -394,6 +415,29 @@ async function checkSession() {
       await loadCloudState();
     }
   } catch (err) {}
+}
+
+async function handleStripeReturn() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('upgraded') !== '1') return;
+  showToast('Payment received! Checking your Pro unlock...');
+  // Poll briefly in case Stripe webhook arrives 1–2s after redirect
+  for (let i = 0; i < 4; i++) {
+    await checkSession();
+    if (isProUser()) {
+      showToast('Welcome to RouteMargin Pro — all features unlocked!');
+      break;
+    }
+    await new Promise(r => setTimeout(r, 1500));
+  }
+  if (!currentUser) {
+    authMode = 'signup';
+    openAuthModal();
+    showToast('Create your account with your Stripe email to unlock Pro!');
+  }
+  if (window.history && window.history.replaceState) {
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
 }
 
 // --- Event Wiring ---
@@ -495,10 +539,9 @@ document.querySelectorAll('.copy-script-btn').forEach(btn => {
 });
 
 const proModal = document.getElementById('proModal');
-const openModal = () => proModal.classList.remove('hidden');
+const openModal = () => { updateStripeLinks(); proModal.classList.remove('hidden'); };
 const closeModal = () => proModal.classList.add('hidden');
 document.getElementById('openModalBtn').addEventListener('click', openModal);
-document.getElementById('pricingCtaBtn').addEventListener('click', openModal);
 document.getElementById('closeModalBtn').addEventListener('click', closeModal);
 proModal.addEventListener('click', (e) => { if (e.target === proModal) closeModal(); });
 
@@ -517,14 +560,12 @@ document.getElementById('leadForm').addEventListener('submit', (e) => {
   leadBox.appendChild(strongEl);
   leadBox.appendChild(document.createTextNode(' (' + niche + '). '));
   const linkEl = document.createElement('a');
-  linkEl.href = 'https://payhip.com/b/kEXy5';
-  linkEl.target = '_blank';
-  linkEl.rel = 'noopener noreferrer';
+  linkEl.href = STRIPE_PAYMENT_LINK + '?prefilled_email=' + encodeURIComponent(email);
   linkEl.className = 'text-brand-700 font-semibold underline';
-  linkEl.textContent = 'Complete $29 checkout on Payhip \u2192';
+  linkEl.textContent = 'Complete $29 checkout on Stripe \u2192';
   leadBox.appendChild(linkEl);
   document.getElementById('leadEmail').value = '';
-  showToast('Lead captured! Ready for checkout.');
+  showToast('Email saved! Ready for checkout.');
   if (isHostedApiAvailable()) {
     fetch('/api/leads', {
       method: 'POST',
@@ -542,12 +583,7 @@ document.getElementById('closeAuthModalBtn').addEventListener('click', closeAuth
 authModal.addEventListener('click', (e) => { if (e.target === authModal) closeAuthModal(); });
 
 document.querySelectorAll('.open-activate-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    openAuthModal();
-    if (currentUser) {
-      document.getElementById('licenseKeyInput').focus();
-    }
-  });
+  btn.addEventListener('click', openAuthModal);
 });
 
 document.getElementById('authModeLogin').addEventListener('click', () => {
@@ -573,7 +609,7 @@ document.getElementById('authForm').addEventListener('submit', async (e) => {
   const errEl = document.getElementById('authError');
   errEl.classList.add('hidden');
   if (!isHostedApiAvailable()) {
-    errEl.textContent = 'Cloud Sync activates automatically once deployed on Netlify with Netlify Database enabled.';
+    errEl.textContent = 'Cloud Sync activates automatically once deployed on Netlify.';
     errEl.classList.remove('hidden');
     return;
   }
@@ -597,42 +633,14 @@ document.getElementById('authForm').addEventListener('submit', async (e) => {
     updateAuthUI();
     if (authMode === 'signup') {
       scheduleCloudSync();
-      showToast('Account created & synced!');
+      showToast(currentUser.is_pro ? 'Account created & Pro unlocked!' : 'Account created & synced!');
     } else {
       await loadCloudState();
-      showToast('Signed in & loaded your routes!');
+      showToast(currentUser.is_pro ? 'Signed in — Pro unlocked!' : 'Signed in & loaded your routes!');
     }
   } catch (err) {
     errEl.textContent = 'Network error. Please try again.';
     errEl.classList.remove('hidden');
-  }
-});
-
-document.getElementById('licenseForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const statusEl = document.getElementById('licenseStatus');
-  const licenseKey = document.getElementById('licenseKeyInput').value.trim();
-  if (!licenseKey) return;
-  statusEl.textContent = 'Verifying license key...';
-  try {
-    const res = await fetch('/api/auth', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'same-origin',
-      body: JSON.stringify({ action: 'activate-pro', licenseKey })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      statusEl.textContent = data.error || 'Could not verify key.';
-      return;
-    }
-    currentUser = data.user;
-    updateAuthUI();
-    document.getElementById('licenseKeyInput').value = '';
-    statusEl.textContent = 'RouteMargin Pro activated!';
-    showToast('Pro license verified — all features unlocked!');
-  } catch (err) {
-    statusEl.textContent = 'Verification failed. Try again.';
   }
 });
 
@@ -680,6 +688,7 @@ updateCalculator();
 renderScenarios();
 updateQuotePreview();
 renderPlaybook();
+updateStripeLinks();
 updateProGateUI();
 if (window.lucide) lucide.createIcons();
-checkSession();
+checkSession().then(handleStripeReturn);
