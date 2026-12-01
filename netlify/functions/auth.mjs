@@ -48,10 +48,16 @@ export default async (request) => {
       const existing = await db.sql`SELECT id FROM users WHERE email = ${email} LIMIT 1`;
       if (existing.length) return jsonResponse({ error: "An account with that email already exists." }, 409);
 
+      // Check if this email already paid via Stripe before signing up
+      const paidRows = await db.sql`
+        SELECT id FROM stripe_purchases WHERE LOWER(email) = ${email} LIMIT 1
+      `;
+      const isPro = paidRows.length > 0;
+
       const passwordHash = await hashPassword(password);
       const inserted = await db.sql`
-        INSERT INTO users (email, password_hash)
-        VALUES (${email}, ${passwordHash})
+        INSERT INTO users (email, password_hash, is_pro)
+        VALUES (${email}, ${passwordHash}, ${isPro})
         RETURNING id, email, is_pro, created_at
       `;
       const user = inserted[0];
@@ -79,7 +85,18 @@ export default async (request) => {
       const valid = await verifyPassword(password, user.password_hash);
       if (!valid) return jsonResponse({ error: "Invalid email or password." }, 401);
 
-      const safeUser = { id: user.id, email: user.email, is_pro: user.is_pro, created_at: user.created_at };
+      let isPro = user.is_pro;
+      if (!isPro) {
+        const paidRows = await db.sql`
+          SELECT id FROM stripe_purchases WHERE LOWER(email) = ${email} LIMIT 1
+        `;
+        if (paidRows.length > 0) {
+          await db.sql`UPDATE users SET is_pro = TRUE, updated_at = NOW() WHERE id = ${user.id}`;
+          isPro = true;
+        }
+      }
+
+      const safeUser = { id: user.id, email: user.email, is_pro: isPro, created_at: user.created_at };
       return jsonResponse({ authenticated: true, user: safeUser }, 200, {
         "Set-Cookie": createSessionCookie(safeUser)
       });
@@ -103,7 +120,7 @@ export default async (request) => {
       );
       const verifyData = await verifyRes.json().catch(() => ({}));
       if (!verifyRes.ok || !verifyData?.data?.enabled) {
-        return jsonResponse({ error: "Invalid or disabled Payhip license key." }, 400);
+        return jsonResponse({ error: "Invalid or disabled license key." }, 400);
       }
 
       const updated = await db.sql`
