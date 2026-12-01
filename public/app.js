@@ -419,24 +419,46 @@ async function checkSession() {
 
 async function handleStripeReturn() {
   const params = new URLSearchParams(window.location.search);
-  if (params.get('upgraded') !== '1') return;
-  showToast('Payment received! Checking your Pro unlock...');
-  // Poll briefly in case Stripe webhook arrives 1–2s after redirect
-  for (let i = 0; i < 4; i++) {
-    await checkSession();
-    if (isProUser()) {
-      showToast('Welcome to RouteMargin Pro — all features unlocked!');
-      break;
+  const unlockToken = params.get('unlock');
+  const upgraded = params.get('upgraded');
+
+  if (unlockToken) {
+    try { sessionStorage.setItem('rm_unlock_token', unlockToken); } catch (e) {}
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState({}, document.title, window.location.pathname);
     }
-    await new Promise(r => setTimeout(r, 1500));
+    if (currentUser && isHostedApiAvailable()) {
+      try {
+        const res = await fetch('/api/auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ action: 'claim-pro', token: unlockToken })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.user) {
+          currentUser = data.user;
+          try { sessionStorage.removeItem('rm_unlock_token'); } catch (e) {}
+          updateAuthUI();
+          showToast('Welcome to RouteMargin Pro — all features unlocked!');
+          return;
+        }
+      } catch (err) {}
+    } else if (!currentUser) {
+      authMode = 'signup';
+      document.getElementById('authModeSignup').click();
+      openAuthModal();
+      showToast('Payment received! Create your account to unlock Pro.');
+      return;
+    }
   }
-  if (!currentUser) {
-    authMode = 'signup';
-    openAuthModal();
-    showToast('Create your account with your Stripe email to unlock Pro!');
-  }
-  if (window.history && window.history.replaceState) {
-    window.history.replaceState({}, document.title, window.location.pathname);
+
+  if (upgraded === '1') {
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+    showToast('Payment received! Refreshing your Pro account...');
+    await checkSession();
   }
 }
 
@@ -615,12 +637,14 @@ document.getElementById('authForm').addEventListener('submit', async (e) => {
   }
   const email = document.getElementById('authEmail').value.trim();
   const password = document.getElementById('authPassword').value;
+  let unlockToken = '';
+  try { unlockToken = sessionStorage.getItem('rm_unlock_token') || ''; } catch (err) {}
   try {
     const res = await fetch('/api/auth', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'same-origin',
-      body: JSON.stringify({ action: authMode, email, password })
+      body: JSON.stringify({ action: authMode, email, password, unlockToken })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -629,8 +653,12 @@ document.getElementById('authForm').addEventListener('submit', async (e) => {
       return;
     }
     currentUser = data.user;
+    if (currentUser.is_pro) {
+      try { sessionStorage.removeItem('rm_unlock_token'); } catch (err) {}
+    }
     document.getElementById('authPassword').value = '';
     updateAuthUI();
+    closeAuthModal();
     if (authMode === 'signup') {
       scheduleCloudSync();
       showToast(currentUser.is_pro ? 'Account created & Pro unlocked!' : 'Account created & synced!');

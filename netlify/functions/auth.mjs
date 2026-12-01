@@ -8,6 +8,8 @@ import {
   jsonResponse
 } from "./_auth.mjs";
 
+const UNLOCK_TOKEN = process.env.PRO_UNLOCK_TOKEN || "rm_pro_8f3k9x2p";
+
 export default async (request) => {
   const db = getDatabase();
 
@@ -39,20 +41,35 @@ export default async (request) => {
       return jsonResponse({ ok: true }, 200, { "Set-Cookie": clearSessionCookie() });
     }
 
+    if (action === "claim-pro") {
+      const session = getSessionUser(request);
+      if (!session) return jsonResponse({ error: "Sign in first to unlock Pro." }, 401);
+      if (String(body.token || "").trim() !== UNLOCK_TOKEN) {
+        return jsonResponse({ error: "Invalid unlock token." }, 400);
+      }
+      const updated = await db.sql`
+        UPDATE users
+        SET is_pro = TRUE, updated_at = NOW()
+        WHERE id = ${session.id}
+        RETURNING id, email, is_pro, created_at
+      `;
+      return jsonResponse({ authenticated: true, user: updated[0] });
+    }
+
     if (action === "signup") {
       const email = String(body.email || "").trim().toLowerCase();
       const password = String(body.password || "");
+      const hasValidUnlock = String(body.unlockToken || "").trim() === UNLOCK_TOKEN;
       if (!email || !email.includes("@")) return jsonResponse({ error: "Valid email is required." }, 400);
       if (password.length < 8) return jsonResponse({ error: "Password must be at least 8 characters." }, 400);
 
       const existing = await db.sql`SELECT id FROM users WHERE email = ${email} LIMIT 1`;
       if (existing.length) return jsonResponse({ error: "An account with that email already exists." }, 409);
 
-      // Check if this email already paid via Stripe before signing up
       const paidRows = await db.sql`
         SELECT id FROM stripe_purchases WHERE LOWER(email) = ${email} LIMIT 1
       `;
-      const isPro = paidRows.length > 0;
+      const isPro = hasValidUnlock || paidRows.length > 0;
 
       const passwordHash = await hashPassword(password);
       const inserted = await db.sql`
@@ -71,6 +88,7 @@ export default async (request) => {
     if (action === "login") {
       const email = String(body.email || "").trim().toLowerCase();
       const password = String(body.password || "");
+      const hasValidUnlock = String(body.unlockToken || "").trim() === UNLOCK_TOKEN;
       if (!email || !password) return jsonResponse({ error: "Email and password are required." }, 400);
 
       const rows = await db.sql`
@@ -90,7 +108,7 @@ export default async (request) => {
         const paidRows = await db.sql`
           SELECT id FROM stripe_purchases WHERE LOWER(email) = ${email} LIMIT 1
         `;
-        if (paidRows.length > 0) {
+        if (hasValidUnlock || paidRows.length > 0) {
           await db.sql`UPDATE users SET is_pro = TRUE, updated_at = NOW() WHERE id = ${user.id}`;
           isPro = true;
         }
@@ -100,36 +118,6 @@ export default async (request) => {
       return jsonResponse({ authenticated: true, user: safeUser }, 200, {
         "Set-Cookie": createSessionCookie(safeUser)
       });
-    }
-
-    if (action === "activate-pro") {
-      const session = getSessionUser(request);
-      if (!session) return jsonResponse({ error: "Sign in first to activate your Pro license." }, 401);
-
-      const licenseKey = String(body.licenseKey || "").trim();
-      if (!licenseKey) return jsonResponse({ error: "License key is required." }, 400);
-
-      const productSecret = process.env.PAYHIP_PRODUCT_SECRET_KEY;
-      if (!productSecret) {
-        return jsonResponse({ error: "License verification is not configured yet." }, 503);
-      }
-
-      const verifyRes = await fetch(
-        `https://payhip.com/api/v2/license/verify?license_key=${encodeURIComponent(licenseKey)}`,
-        { headers: { "product-secret-key": productSecret } }
-      );
-      const verifyData = await verifyRes.json().catch(() => ({}));
-      if (!verifyRes.ok || !verifyData?.data?.enabled) {
-        return jsonResponse({ error: "Invalid or disabled license key." }, 400);
-      }
-
-      const updated = await db.sql`
-        UPDATE users
-        SET is_pro = TRUE, payhip_license_key = ${licenseKey}, updated_at = NOW()
-        WHERE id = ${session.id}
-        RETURNING id, email, is_pro, created_at
-      `;
-      return jsonResponse({ authenticated: true, user: updated[0] });
     }
 
     return jsonResponse({ error: "Unknown action" }, 400);
