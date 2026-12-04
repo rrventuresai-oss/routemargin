@@ -34,6 +34,7 @@
     };
   </script>
   <style>
+    html, body { max-width: 100%; overflow-x: hidden; }
     body { font-family: 'Inter', system-ui, sans-serif; }
     input[type="range"] { accent-color: #059669; }
     .tab-active { background-color: #059669; color: #ffffff; }
@@ -46,13 +47,13 @@
 
   <!-- Top Navigation -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-      <a href="/" class="flex items-center gap-2.5 shrink-0 hover:opacity-90 transition" title="Back to RouteMargin Home">
-        <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm">
-          <i data-lucide="route" class="w-5 h-5"></i>
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-16 py-2 flex flex-wrap items-center justify-between gap-2">
+      <a href="/" class="flex items-center gap-2 shrink-0 hover:opacity-90 transition" title="Back to RouteMargin Home">
+        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="route" class="w-4 h-4 sm:w-5 sm:h-5"></i>
         </div>
         <div>
-          <span class="font-extrabold text-lg tracking-tight text-slate-900">Route<span class="text-brand-600">Margin</span></span>
+          <span class="font-extrabold text-base sm:text-lg tracking-tight text-slate-900">Route<span class="text-brand-600">Margin</span></span>
           <span class="hidden sm:inline-block ml-2 text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-100">Service OS</span>
         </div>
       </a>
@@ -75,12 +76,12 @@
         </button>
       </nav>
 
-      <div class="flex items-center gap-2">
-        <button type="button" id="openAuthBtn" class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition flex items-center gap-1.5">
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button type="button" id="openAuthBtn" class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 whitespace-nowrap">
           <i data-lucide="user" class="w-4 h-4 text-slate-500"></i>
           <span id="authBtnLabel">Sign In</span>
         </button>
-        <button type="button" id="openModalBtn" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition shadow-sm flex items-center gap-1.5">
+        <button type="button" id="openModalBtn" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition shadow-sm flex items-center gap-1.5 whitespace-nowrap">
           <i data-lucide="zap" class="w-4 h-4 text-brand-500"></i>
           <span>Get Pro ($29)</span>
         </button>
@@ -106,7 +107,7 @@
         <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">Price Your Route for Profit, Not Just Busywork.</h1>
         <p class="text-slate-300 text-xs sm:text-sm mt-0.5 max-w-2xl">Free route density &amp; margin calculator. Upgrade once for $29 via Stripe to automatically unlock Branded Quotes, 90-Day Playbook, and Private Cloud Sync.</p>
       </div>
-      <div class="flex flex-wrap items-center gap-2 shrink-0" id="presetBar">
+      <div class="flex flex-wrap items-center gap-2" id="presetBar">
         <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mr-1">Presets:</span>
         <button type="button" data-preset="pet_waste" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 text-white transition">Pet Waste</button>
         <button type="button" data-preset="lawn" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-200 hover:bg-slate-700 transition">Lawn Care</button>
